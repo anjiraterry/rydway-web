@@ -14,6 +14,7 @@ export class RedisService
 {
   private readonly logger = new Logger(RedisService.name);
   private isRedisAvailable = false;
+  private fallbackCache = new Map<string, { value: string; expiresAt: number | null }>();
 
   constructor(private configService: ConfigService) {
     const host = configService.get<string>('REDIS_HOST', 'localhost');
@@ -105,7 +106,15 @@ export class RedisService
 
   // Safe wrappers (optional, but good practice)
   async safeGet(key: string): Promise<string | null> {
-    if (!this.isAvailable()) return null;
+    if (!this.isAvailable()) {
+      const entry = this.fallbackCache.get(key);
+      if (!entry) return null;
+      if (entry.expiresAt && Date.now() > entry.expiresAt) {
+        this.fallbackCache.delete(key);
+        return null;
+      }
+      return entry.value;
+    }
     try {
       return await this.get(key);
     } catch (error) {
@@ -117,7 +126,11 @@ export class RedisService
   }
 
   async safeSet(key: string, value: string, ttl?: number): Promise<boolean> {
-    if (!this.isAvailable()) return false;
+    if (!this.isAvailable()) {
+      const expiresAt = ttl ? Date.now() + ttl * 1000 : null;
+      this.fallbackCache.set(key, { value, expiresAt });
+      return true;
+    }
     try {
       if (ttl) await this.set(key, value, 'EX', ttl);
       else await this.set(key, value);
@@ -131,7 +144,9 @@ export class RedisService
   }
 
   async safeDel(key: string): Promise<boolean> {
-    if (!this.isAvailable()) return false;
+    if (!this.isAvailable()) {
+      return this.fallbackCache.delete(key);
+    }
     try {
       const result = await this.del(key);
       return result > 0;

@@ -92,12 +92,12 @@ export class AuthService {
         secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
       });
 
-      const isValid = await this.redisService.get(`auth:refresh:${payload.sub}:${refreshToken}`);
+      const isValid = await this.redisService.safeGet(`auth:refresh:${payload.sub}:${refreshToken}`);
       if (!isValid) {
         throw new UnauthorizedException('Invalid refresh token');
       }
 
-      await this.redisService.del(`auth:refresh:${payload.sub}:${refreshToken}`);
+      await this.redisService.safeDel(`auth:refresh:${payload.sub}:${refreshToken}`);
 
       const user = await this.usersService.findById(payload.sub);
       const tokens = await this.generateTokens(user.id, user.role);
@@ -109,7 +109,7 @@ export class AuthService {
   }
 
   async logout(userId: string, refreshToken: string) {
-    await this.redisService.del(`auth:refresh:${userId}:${refreshToken}`);
+    await this.redisService.safeDel(`auth:refresh:${userId}:${refreshToken}`);
     await this.auditLogService.logAction({
       actorId: userId,
       action: 'USER_LOGOUT',
@@ -124,7 +124,7 @@ export class AuthService {
     if (user) {
       // Generate OTP and store in Redis
       const otp = Math.floor(100000 + Math.random() * 900000).toString();
-      await this.redisService.setex(`auth:otp:password:${email}`, 900, otp); // 15 mins
+      await this.redisService.safeSet(`auth:otp:password:${email}`, otp, 900); // 15 mins
       
       const emailHtml = `
         <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #e2e8f0; rounded-lg">
@@ -154,7 +154,7 @@ export class AuthService {
 
   async resetPassword(email: string, otp: string, newPassword: string) {
     const key = `auth:otp:password:${email}`;
-    const storedOtp = await this.redisService.get(key);
+    const storedOtp = await this.redisService.safeGet(key);
     
     if (!storedOtp || storedOtp !== otp) {
       throw new BadRequestException('Invalid or expired OTP');
@@ -169,7 +169,7 @@ export class AuthService {
     const passwordHash = await bcrypt.hash(newPassword, salt);
     
     await this.usersService.updatePassword(user.id, passwordHash);
-    await this.redisService.del(key);
+    await this.redisService.safeDel(key);
 
     await this.auditLogService.logAction({
       actorId: user.id,
@@ -188,7 +188,7 @@ export class AuthService {
     }
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    await this.redisService.setex(`auth:otp:verify:${email}`, 900, otp);
+    await this.redisService.safeSet(`auth:otp:verify:${email}`, otp, 900);
     
     const emailHtml = `
       <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #e2e8f0; rounded-lg">
@@ -209,7 +209,7 @@ export class AuthService {
 
   async verifyOtp(email: string, otp: string) {
     const key = `auth:otp:verify:${email}`;
-    const storedOtp = await this.redisService.get(key);
+    const storedOtp = await this.redisService.safeGet(key);
 
     if (!storedOtp || storedOtp !== otp) {
       throw new BadRequestException('Invalid or expired OTP');
@@ -221,7 +221,7 @@ export class AuthService {
     }
 
     await this.usersService.updateUser(user.id, { emailVerifiedAt: new Date() });
-    await this.redisService.del(key);
+    await this.redisService.safeDel(key);
 
     await this.auditLogService.logAction({
       actorId: user.id,
@@ -244,7 +244,7 @@ export class AuthService {
     ]);
 
     // Store refresh token in redis
-    await this.redisService.setex(`auth:refresh:${userId}:${refreshToken}`, 7 * 24 * 60 * 60, '1');
+    await this.redisService.safeSet(`auth:refresh:${userId}:${refreshToken}`, '1', 7 * 24 * 60 * 60);
 
     return { accessToken, refreshToken };
   }
