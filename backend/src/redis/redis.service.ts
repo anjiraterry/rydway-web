@@ -24,11 +24,14 @@ export class RedisService
     const retryAttempts = configService.get<number>('REDIS_RETRY_ATTEMPTS', 3);
     const retryDelay = configService.get<number>('REDIS_RETRY_DELAY', 1000);
 
+    const isUpstash = host.includes('upstash.io');
+
     super({
       host,
       port,
       password: password || undefined,
       db,
+      ...(isUpstash ? { tls: {} } : {}),
       retryStrategy: (times: number) => {
         // ✅ Add type for 'times'
         if (times > retryAttempts) {

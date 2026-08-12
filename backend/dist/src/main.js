@@ -39,9 +39,14 @@ async function bootstrap() {
     const document = swagger_1.SwaggerModule.createDocument(app, config);
     swagger_1.SwaggerModule.setup('docs', app, document);
     const frontendUrl = configService.get('FRONTEND_URL');
-    const allowedOrigins = frontendUrl
+    const envOrigins = frontendUrl
         ? frontendUrl.split(',').map((url) => url.trim())
-        : ['http://localhost:3000'];
+        : [];
+    const allowedOrigins = [
+        'http://localhost:3000',
+        'https://rydway-web.rydway-space.workers.dev',
+        ...envOrigins
+    ];
     app.enableCors({
         origin: allowedOrigins,
         methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],

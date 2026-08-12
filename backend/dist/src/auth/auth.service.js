@@ -125,11 +125,11 @@ let AuthService = class AuthService {
             const payload = this.jwtService.verify(refreshToken, {
                 secret: this.configService.get('JWT_REFRESH_SECRET'),
             });
-            const isValid = await this.redisService.get(`auth:refresh:${payload.sub}:${refreshToken}`);
+            const isValid = await this.redisService.safeGet(`auth:refresh:${payload.sub}:${refreshToken}`);
             if (!isValid) {
                 throw new common_1.UnauthorizedException('Invalid refresh token');
             }
-            await this.redisService.del(`auth:refresh:${payload.sub}:${refreshToken}`);
+            await this.redisService.safeDel(`auth:refresh:${payload.sub}:${refreshToken}`);
             const user = await this.usersService.findById(payload.sub);
             const tokens = await this.generateTokens(user.id, user.role);
             return { tokens };
@@ -139,7 +139,7 @@ let AuthService = class AuthService {
         }
     }
     async logout(userId, refreshToken) {
-        await this.redisService.del(`auth:refresh:${userId}:${refreshToken}`);
+        await this.redisService.safeDel(`auth:refresh:${userId}:${refreshToken}`);
         await this.auditLogService.logAction({
             actorId: userId,
             action: 'USER_LOGOUT',
@@ -152,7 +152,7 @@ let AuthService = class AuthService {
         const user = await this.usersService.findByEmail(email);
         if (user) {
             const otp = Math.floor(100000 + Math.random() * 900000).toString();
-            await this.redisService.setex(`auth:otp:password:${email}`, 900, otp);
+            await this.redisService.safeSet(`auth:otp:password:${email}`, otp, 900);
             const emailHtml = `
         <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #e2e8f0; rounded-lg">
           <h2 style="color: #1e293b; border-bottom: 2px solid #3b82f6; padding-bottom: 10px;">Password Reset Request</h2>
@@ -177,7 +177,7 @@ let AuthService = class AuthService {
     }
     async resetPassword(email, otp, newPassword) {
         const key = `auth:otp:password:${email}`;
-        const storedOtp = await this.redisService.get(key);
+        const storedOtp = await this.redisService.safeGet(key);
         if (!storedOtp || storedOtp !== otp) {
             throw new common_1.BadRequestException('Invalid or expired OTP');
         }
@@ -188,7 +188,7 @@ let AuthService = class AuthService {
         const salt = await bcrypt.genSalt();
         const passwordHash = await bcrypt.hash(newPassword, salt);
         await this.usersService.updatePassword(user.id, passwordHash);
-        await this.redisService.del(key);
+        await this.redisService.safeDel(key);
         await this.auditLogService.logAction({
             actorId: user.id,
             action: 'PASSWORD_RESET_COMPLETED',
@@ -203,7 +203,7 @@ let AuthService = class AuthService {
             throw new common_1.BadRequestException('User not found');
         }
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
-        await this.redisService.setex(`auth:otp:verify:${email}`, 900, otp);
+        await this.redisService.safeSet(`auth:otp:verify:${email}`, otp, 900);
         const emailHtml = `
       <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #e2e8f0; rounded-lg">
         <h2 style="color: #1e293b; border-bottom: 2px solid #3b82f6; padding-bottom: 10px;">Email Verification</h2>
@@ -221,7 +221,7 @@ let AuthService = class AuthService {
     }
     async verifyOtp(email, otp) {
         const key = `auth:otp:verify:${email}`;
-        const storedOtp = await this.redisService.get(key);
+        const storedOtp = await this.redisService.safeGet(key);
         if (!storedOtp || storedOtp !== otp) {
             throw new common_1.BadRequestException('Invalid or expired OTP');
         }
@@ -230,7 +230,7 @@ let AuthService = class AuthService {
             throw new common_1.BadRequestException('User not found');
         }
         await this.usersService.updateUser(user.id, { emailVerifiedAt: new Date() });
-        await this.redisService.del(key);
+        await this.redisService.safeDel(key);
         await this.auditLogService.logAction({
             actorId: user.id,
             action: 'EMAIL_VERIFIED',
@@ -248,7 +248,7 @@ let AuthService = class AuthService {
                 expiresIn: '7d',
             }),
         ]);
-        await this.redisService.setex(`auth:refresh:${userId}:${refreshToken}`, 7 * 24 * 60 * 60, '1');
+        await this.redisService.safeSet(`auth:refresh:${userId}:${refreshToken}`, '1', 7 * 24 * 60 * 60);
         return { accessToken, refreshToken };
     }
     async getOAuthUrl(provider) {

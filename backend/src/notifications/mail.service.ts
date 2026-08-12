@@ -9,15 +9,16 @@ export class MailService {
 
   constructor(private configService: ConfigService) {
     const host = this.configService.get<string>('SMTP_HOST');
-    const port = this.configService.get<number>('SMTP_PORT', 587);
+    const portString = this.configService.get<string>('SMTP_PORT');
+    const port = portString ? parseInt(portString, 10) : 587;
     const user = this.configService.get<string>('SMTP_USER');
     const pass = this.configService.get<string>('SMTP_PASS');
 
     if (host && user && pass) {
+      const isGmail = host.includes('gmail.com');
+      
       this.transporter = nodemailer.createTransport({
-        host,
-        port,
-        secure: port === 465,
+        ...(isGmail ? { service: 'gmail' } : { host, port, secure: port === 465 }),
         auth: { user, pass },
       });
       this.logger.log(`SMTP Mail Transporter initialized for host: ${host}`);

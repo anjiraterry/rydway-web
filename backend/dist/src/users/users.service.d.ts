@@ -105,13 +105,13 @@ export declare class UsersService {
             kycStatus: import("@prisma/client").$Enums.KycStatus;
             hostProfile: {
                 id: string;
-                avgRating: number;
-                totalReviews: number;
                 businessName: string | null;
                 tradingName: string | null;
                 businessAddress: string | null;
                 businessPhone: string | null;
                 businessEmail: string | null;
+                avgRating: number;
+                totalReviews: number;
             } | null;
         }[];
         meta: {

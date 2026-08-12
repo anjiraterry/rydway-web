@@ -5,6 +5,7 @@ export declare class RedisService extends Redis implements OnModuleInit, OnModul
     private configService;
     private readonly logger;
     private isRedisAvailable;
+    private fallbackCache;
     constructor(configService: ConfigService);
     onModuleInit(): Promise<void>;
     onModuleDestroy(): Promise<void>;

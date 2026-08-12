@@ -21,6 +21,7 @@ let RedisService = RedisService_1 = class RedisService extends ioredis_1.default
     configService;
     logger = new common_1.Logger(RedisService_1.name);
     isRedisAvailable = false;
+    fallbackCache = new Map();
     constructor(configService) {
         const host = configService.get('REDIS_HOST', 'localhost');
         const port = configService.get('REDIS_PORT', 6379);
@@ -93,8 +94,16 @@ let RedisService = RedisService_1 = class RedisService extends ioredis_1.default
         return this.isRedisAvailable && this.status === 'ready';
     }
     async safeGet(key) {
-        if (!this.isAvailable())
-            return null;
+        if (!this.isAvailable()) {
+            const entry = this.fallbackCache.get(key);
+            if (!entry)
+                return null;
+            if (entry.expiresAt && Date.now() > entry.expiresAt) {
+                this.fallbackCache.delete(key);
+                return null;
+            }
+            return entry.value;
+        }
         try {
             return await this.get(key);
         }
@@ -104,8 +113,11 @@ let RedisService = RedisService_1 = class RedisService extends ioredis_1.default
         }
     }
     async safeSet(key, value, ttl) {
-        if (!this.isAvailable())
-            return false;
+        if (!this.isAvailable()) {
+            const expiresAt = ttl ? Date.now() + ttl * 1000 : null;
+            this.fallbackCache.set(key, { value, expiresAt });
+            return true;
+        }
         try {
             if (ttl)
                 await this.set(key, value, 'EX', ttl);
@@ -119,8 +131,9 @@ let RedisService = RedisService_1 = class RedisService extends ioredis_1.default
         }
     }
     async safeDel(key) {
-        if (!this.isAvailable())
-            return false;
+        if (!this.isAvailable()) {
+            return this.fallbackCache.delete(key);
+        }
         try {
             const result = await this.del(key);
             return result > 0;
