@@ -223,8 +223,8 @@ export default function SearchWithNavbar() {
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {filteredVendors.map((vendor: any) => {
                 const businessName = vendor.hostProfile?.businessName || `${vendor.firstName} ${vendor.lastName}`;
-                const rating = vendor.hostProfile?.avgRating || 5.0;
                 const reviews = vendor.hostProfile?.totalReviews || 0;
+                const rating = reviews > 0 ? (vendor.hostProfile?.avgRating ?? 0) : null;
 
                 return (
                   <div key={vendor.id} className="bg-white dark:bg-slate-800 border border-border dark:border-slate-700 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between space-y-4">
@@ -242,8 +242,14 @@ export default function SearchWithNavbar() {
                           </div>
                           <div className="flex items-center gap-1 mt-0.5">
                             <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                            <span className="text-xs font-bold text-foreground">{rating.toFixed(1)}</span>
-                            <span className="text-xs text-muted-foreground">({reviews} reviews)</span>
+                            {reviews > 0 && rating !== null ? (
+                              <>
+                                <span className="text-xs font-bold text-foreground">{rating.toFixed(1)}</span>
+                                <span className="text-xs text-muted-foreground">({reviews} reviews)</span>
+                              </>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">New Host</span>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -327,8 +333,8 @@ export default function SearchWithNavbar() {
       <Dialog open={!!selectedVendor} onOpenChange={(open) => !open && setSelectedVendor(null)}>
         {selectedVendor && (() => {
           const businessName = selectedVendor.hostProfile?.businessName || `${selectedVendor.firstName} ${selectedVendor.lastName}`;
-          const rating = selectedVendor.hostProfile?.avgRating || 5.0;
           const reviews = selectedVendor.hostProfile?.totalReviews || 0;
+          const rating = reviews > 0 ? (selectedVendor.hostProfile?.avgRating ?? 0) : null;
           const hostProfileId = selectedVendor.hostProfile?.id;
           const hostVehiclesCount = vehicles?.filter((v: any) => v.hostId === hostProfileId).length || 0;
 
@@ -336,8 +342,14 @@ export default function SearchWithNavbar() {
             <DialogContent className="max-w-xl font-secondary rounded-2xl">
               <DialogHeader>
                 <div className="flex items-center gap-4">
-                  <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-xl border border-primary/20 shrink-0 text-primary-foreground">
-                    {businessName.slice(0, 2).toUpperCase()}
+                  <div className="h-12 w-12 rounded-xl overflow-hidden border border-primary/20 shrink-0">
+                    {selectedVendor.hostProfile?.profileImageUrl ? (
+                      <img src={selectedVendor.hostProfile.profileImageUrl} alt={businessName} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary font-bold text-lg">
+                        {businessName.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
                   </div>
                   <div>
                     <DialogTitle className="font-primary text-xl flex items-center gap-2">
@@ -348,8 +360,14 @@ export default function SearchWithNavbar() {
                     </DialogTitle>
                     <div className="flex items-center gap-1 mt-1">
                       <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                      <span className="text-sm font-bold text-foreground">{rating.toFixed(1)}</span>
-                      <span className="text-sm text-muted-foreground">({reviews} reviews)</span>
+                      {reviews > 0 && rating !== null ? (
+                        <>
+                          <span className="text-sm font-bold text-foreground">{rating.toFixed(1)}</span>
+                          <span className="text-sm text-muted-foreground">({reviews} reviews)</span>
+                        </>
+                      ) : (
+                        <span className="text-sm text-muted-foreground">New Host (No reviews)</span>
+                      )}
                     </div>
                   </div>
                 </div>

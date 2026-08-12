@@ -7,7 +7,7 @@ interface BaseLoaderProps {
 
 export function BaseLoader({ message, fullScreen = false }: BaseLoaderProps) {
   const containerClass = fullScreen
-    ? "flex h-screen items-center justify-center bg-slate-50"
+    ? "flex h-screen items-center justify-center bg-slate-50 dark:bg-slate-950"
     : "flex items-center justify-center min-h-[400px]";
 
   return (
@@ -15,7 +15,7 @@ export function BaseLoader({ message, fullScreen = false }: BaseLoaderProps) {
       <div className="flex flex-col items-center gap-3">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
         {message && (
-          <p className="text-sm font-secondary text-slate-500">{message}</p>
+          <p className="text-sm font-secondary text-slate-500 dark:text-slate-400">{message}</p>
         )}
       </div>
     </div>

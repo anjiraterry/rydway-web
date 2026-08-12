@@ -1,10 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { BusinessBookingDetails } from "@/components/pages/booking/business/BusinessBookingDetails";
 import { useBooking, useUpdateBookingStatus } from "@/hooks/useBookings";
 import { useParams, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { BookingDetailsData } from "@/components/pages/booking/BookingDetails";
+import { LeaveRenterReviewDialog } from "@/components/pages/booking/business/LeaveRenterReviewDialog";
 
 export default function BusinessBookingPage() {
   const params = useParams();
@@ -12,8 +14,9 @@ export default function BusinessBookingPage() {
   
   const id = params.id as string;
   const action = searchParams.get('action');
+  const [isReviewOpen, setIsReviewOpen] = useState(false);
 
-  const { booking, isLoading } = useBooking(id);
+  const { booking, isLoading, refetch } = useBooking(id);
   const updateStatus = useUpdateBookingStatus(id);
 
   if (isLoading) {
@@ -45,8 +48,8 @@ export default function BusinessBookingPage() {
     carImage: (booking as any).vehicle?.photos?.[0] || "",
     carType: (booking as any).vehicle?.category || "",
     renterId: (booking as any).userId,
-    renterName: (booking as any).user?.name || "Renter",
-    renterPhone: (booking as any).user?.phone || "",
+    renterName: (booking as any).user?.name || `${booking.renter?.firstName || ''} ${booking.renter?.lastName || ''}`.trim() || "Renter",
+    renterPhone: (booking as any).user?.phone || booking.renter?.phone || "",
     ownerId: (booking as any).businessId,
     ownerName: (booking as any).business?.name || "Business",
     ownerPhone: (booking as any).business?.phone || "",
@@ -70,17 +73,27 @@ export default function BusinessBookingPage() {
   };
 
   return (
-    <BusinessBookingDetails
-      data={mappedBooking}
-      showApproveDecline={action === 'approve'}
-      onApproveBooking={() => updateStatus.mutate('accepted')}
-      onDeclineBooking={() => updateStatus.mutate('rejected')}
-      onContactRenter={() => console.log("Contact renter")}
-      onTrackVehicle={() => console.log("Track vehicle")}
-      onDownloadDocuments={() => console.log("Download documents")}
-      onViewAnalytics={() => console.log("View analytics")}
-      onUpdateStatus={() => console.log("Update status")}
-      onReportIssue={() => console.log("Report issue")}
-    />
+    <>
+      <BusinessBookingDetails
+        data={mappedBooking}
+        showApproveDecline={action === 'approve'}
+        onApproveBooking={() => updateStatus.mutate('accepted')}
+        onDeclineBooking={() => updateStatus.mutate('rejected')}
+        onContactRenter={() => console.log("Contact renter")}
+        onTrackVehicle={() => console.log("Track vehicle")}
+        onDownloadDocuments={() => console.log("Download documents")}
+        onViewAnalytics={() => console.log("View analytics")}
+        onUpdateStatus={() => console.log("Update status")}
+        onReportIssue={() => console.log("Report issue")}
+        onLeaveReview={() => setIsReviewOpen(true)}
+      />
+      <LeaveRenterReviewDialog
+        bookingId={booking.id}
+        renterName={mappedBooking.renterName}
+        isOpen={isReviewOpen}
+        onClose={() => setIsReviewOpen(false)}
+        onSuccess={() => refetch()}
+      />
+    </>
   );
 }

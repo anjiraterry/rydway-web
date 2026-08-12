@@ -1,15 +1,18 @@
 "use client";
 
+import { useState } from "react";
 import { RenterBookingDetails } from "@/components/pages/booking/renter/RenterBookingDetails";
 import { useBooking } from "@/hooks/useBookings";
 import { useParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { LeaveReviewDialog } from "@/components/pages/booking/renter/LeaveReviewDialog";
 
 export default function RenterBookingPage() {
   const params = useParams();
   const id = params.id as string;
+  const [isReviewOpen, setIsReviewOpen] = useState(false);
 
-  const { booking, isLoading } = useBooking(id);
+  const { booking, isLoading, refetch } = useBooking(id);
 
   if (isLoading) {
     return (
@@ -39,15 +42,25 @@ export default function RenterBookingPage() {
   }
 
   return (
-    <RenterBookingDetails
-      data={booking as any}
-      onContactOwner={() => console.log("Contact owner")}
-      onTrackVehicle={() => console.log("Track vehicle")}
-      onExtendBooking={() => console.log("Extend booking")}
-      onCancelBooking={() => console.log("Cancel booking")}
-      onDownloadReceipt={() => console.log("Download receipt")}
-      onLeaveReview={() => console.log("Leave review")}
-      onReportIssue={() => console.log("Report issue")}
-    />
+    <>
+      <RenterBookingDetails
+        data={booking as any}
+        onContactOwner={() => console.log("Contact owner")}
+        onTrackVehicle={() => console.log("Track vehicle")}
+        onExtendBooking={() => console.log("Extend booking")}
+        onCancelBooking={() => console.log("Cancel booking")}
+        onDownloadReceipt={() => console.log("Download receipt")}
+        onLeaveReview={() => setIsReviewOpen(true)}
+        onReportIssue={() => console.log("Report issue")}
+      />
+      <LeaveReviewDialog
+        bookingId={booking.id}
+        vehicleName={booking.vehicle?.name || "Vehicle"}
+        hostName={(booking as any).hostProfile?.businessName || "Host"}
+        isOpen={isReviewOpen}
+        onClose={() => setIsReviewOpen(false)}
+        onSuccess={() => refetch()}
+      />
+    </>
   );
 }

@@ -15,7 +15,8 @@ import {
   BarChart,
   AlertTriangle,
   MapPin,
-  Clock
+  Clock,
+  Star
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
@@ -30,6 +31,7 @@ interface BusinessBookingDetailsProps {
   onViewAnalytics?: () => void;
   onUpdateStatus?: () => void;
   onReportIssue?: () => void;
+  onLeaveReview?: () => void;
   showApproveDecline?: boolean;
 }
 
@@ -44,6 +46,7 @@ export function BusinessBookingDetails({
   onViewAnalytics,
   onUpdateStatus,
   onReportIssue,
+  onLeaveReview,
   showApproveDecline = false
 }: BusinessBookingDetailsProps) {
   const [activeTab, setActiveTab] = useState("details");
@@ -131,6 +134,17 @@ const router = useRouter();
           >
             <TrendingUp className="h-4 w-4 mr-2" />
             View Analytics
+          </Button>
+        );
+        actions.push(
+          <Button 
+            key="review" 
+            variant="outline" 
+            className="w-full font-primary"
+            onClick={onLeaveReview}
+          >
+            <Star className="h-4 w-4 mr-2" />
+            Leave Review
           </Button>
         );
         break;

@@ -15,10 +15,10 @@ export class MailService {
     const pass = this.configService.get<string>('SMTP_PASS');
 
     if (host && user && pass) {
-      const isGmail = host.includes('gmail.com');
-      
       this.transporter = nodemailer.createTransport({
-        ...(isGmail ? { service: 'gmail' } : { host, port, secure: port === 465 }),
+        host,
+        port,
+        secure: port === 465,
         auth: { user, pass },
       });
       this.logger.log(`SMTP Mail Transporter initialized for host: ${host}`);

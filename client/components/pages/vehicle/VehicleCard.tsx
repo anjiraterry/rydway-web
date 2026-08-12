@@ -78,7 +78,11 @@ export function VehicleCard({ vehicle, onFavoriteToggle, onRentNow }: VehicleCar
             </div>
             <div className="flex flex-col items-center gap-1">
               <Star className="h-3.5 w-3.5 fill-yellow-400 text-yellow-400" />
-              <span className="text-xs font-medium">{vehicle.rating || '5.0'}</span>
+              <span className="text-xs font-medium">
+                {(vehicle as any).totalReviews > 0
+                  ? ((vehicle as any).avgRating || vehicle.rating || 0).toFixed(1)
+                  : 'New'}
+              </span>
             </div>
           </div>
         </CardContent>

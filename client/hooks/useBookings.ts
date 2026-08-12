@@ -74,6 +74,7 @@ export function useBooking(id: string) {
     booking: query.data,
     isLoading: query.isLoading,
     error: query.error as Error | null,
+    refetch: query.refetch,
   };
 }
 
